@@ -1106,7 +1106,11 @@ const Sound = (() => {
   const bat = t => { t = t || 0; hit(.05, 'highpass', 2500, .7, .55, t); tone(2200, t, .5, 'sine', .22); tone(3300, t, .32, 'sine', .1); tone(1650, t, .6, 'triangle', .08); }; // カキーン
   const mitt = () => { hit(.13, 'lowpass', 650, .8, .7); tone(115, 0, .13, 'sine', .3, 60); };            // バスッ
   const block = (v, t) => { tone(1900, t || 0, .05, 'square', v); hit(.025, 'bandpass', 2600, 4, v * 3, t); }; // 拍子木 カン
-  const drum = t => { tone(95, t, .32, 'sine', .45, 55); hit(.09, 'lowpass', 320, .7, .35, t); };         // 応援太鼓 ドン
+  const drum = t => { tone(95, t, .32, 'sine', .45, 55); tone(300, t || 0, .14, 'sine', .16, 160); hit(.09, 'lowpass', 320, .7, .35, t); }; // 応援太鼓 ドン（2026-11-29 スマホでも聞こえる300Hzを足す）
+  // 2026-11-29 砦の共通の音にそろえる: ボタンは「ポコッ」（音程が一瞬上がる丸い音）、時計は木の短い音。毎回少し音程を揺らす
+  const jit = (f, r) => f * (1 + (Math.random() * 2 - 1) * (r || 0.03));
+  const pop = (f, v, up, d) => tone(f, 0, d || .07, 'sine', v, f * (up || 1.9));
+  const woodTick = v => { const f = jit(1350, .015); tone(f, 0, .05, 'sine', v); tone(f * 2.57, 0, .025, 'sine', v * .5); };
   function siren(){ // 試合開始のサイレン
     const a = ctx(); if (!a) return;
     const t0 = a.currentTime, o = a.createOscillator(), g = a.createGain();
@@ -1117,15 +1121,15 @@ const Sound = (() => {
   }
   return {
     get on(){ return on; },
-    set(v){ on = v; lsSet(KEY.sound, v ? '1' : '0'); if (v) { ctx(); block(.06); } },
-    tap(){ block(.03); },
+    set(v){ on = v; lsSet(KEY.sound, v ? '1' : '0'); if (v) { ctx(); pop(jit(900), .2); } },
+    tap(){ pop(jit(700), .16, 1.6, .04); },
     ok(){ play('bat', .9) || bat(); },
     ng(){ play('mitt2', .9) || mitt(); },
     streak(n){ [[392,0,.11],[392,.14,.11],[523,.28,.11],[659,.42,.4]].forEach(([f,t,d])=>brass(f,t,d,.07)); drum(0); drum(.28); play('cheer1', .45 + Math.min(3, n/5) * .12, .1, 2.6) || cheer(Math.min(3, n/5)); },
-    tick(){ block(.015); },
+    tick(){ woodTick(.09); },
     fanfare(){ [[523,0,.14],[659,.15,.14],[784,.3,.14],[1047,.45,.3],[784,.78,.14],[1047,.93,.7]].forEach(([f,t,d])=>organ(f,t,d,.05)); (play('bat-cheer', .8) && play('applause', .55, 2.4, 4)) || cheer(3); },
     good(){ [[523,0,.12],[659,.14,.12],[784,.28,.35]].forEach(([f,t,d])=>brass(f,t,d,.07)); play('applause', .6, .1, 3.2) || cheer(1); },
-    beep(){ block(.07); },
+    beep(){ const f = jit(1900, .01); tone(f, 0, .07, 'sine', .14); tone(f * 2.57, 0, .03, 'sine', .06); tone(950, 0, .07, 'sine', .08); },
     timeup(){ (play('slide', .9) && play('mitt1', .7, .55)) || (drum(0), drum(.2), mitt()); },
     count(last){ if (last){ siren(); play('cheer2', .55, 0, 2.6) || cheer(1); } else drum(0); },
     boom(){ play('fireworks', .45) || bat(); }
